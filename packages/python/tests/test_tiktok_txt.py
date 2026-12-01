@@ -15,6 +15,7 @@ from port.platforms.tiktok import (
     _item_get,
     _parse_tiktok_txt,
     comments_to_df,
+    follower_to_df,
 )
 
 
@@ -48,7 +49,7 @@ DUTCH_COMMENT = {
 def test_dutch_comment_post_link_is_read():
     # Real Dutch TXT exports (2026-09) write the post link under this key.
     url = _item_get(DUTCH_COMMENT, "Url", "Link", "originalPostUrl", "Original Post Link",
-                    "Link naar origineel bericht", "Originele link naar bericht")
+                    "Link naar origineel bericht")
     assert url == "https://www.tiktok.com/@x/video/1"
 
 
@@ -69,3 +70,29 @@ def test_comments_to_df_fills_url_for_dutch_txt():
     errors = Counter()
     df = comments_to_df(ZipArchiveReader(buf, validation.archive_members, errors), errors, validation)
     assert list(df["Url"]) == ["https://www.tiktok.com/@x/video/1"]
+
+
+def _extract(extractor, member: str, text: str):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(member, text)
+    buf.seek(0)
+    validation = validate_zip(DDP_CATEGORIES, buf)
+    buf.seek(0)
+    errors = Counter()
+    return extractor(ZipArchiveReader(buf, validation.archive_members, errors), errors, validation)
+
+
+def test_follower_username_is_read_from_english_txt():
+    # Real English TXT exports (2026-08) write "Username:" in Following.txt;
+    # Follower.txt is the same record shape.
+    df = _extract(follower_to_df, "TikTok/Profile and Settings/Follower.txt",
+                  "Date: 2026-05-02 10:09:50 UTC\nUsername: fan_one\n")
+    assert list(df["UserName"]) == ["fan_one"]
+
+
+def test_refuted_dutch_link_guess_is_not_read():
+    # No export writes this key; the verified one is "Link naar origineel bericht".
+    df = _extract(comments_to_df, "TikTok/Reacties/Reacties.txt",
+                  "Datum: 2026-05-02 10:09:50 UTC\nReactie: hoi\nOriginele link naar bericht: https://www.tiktok.com/@x/video/1\n")
+    assert list(df["Url"]) == [""]

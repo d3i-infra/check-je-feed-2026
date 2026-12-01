@@ -83,6 +83,26 @@ test("Dutch TXT comments carry the post link", () => {
   expect(rows).toEqual([["2026-05-02 12:09:50", "hoi", "", "https://www.tiktok.com/@x/video/1"]]);
 });
 
+test("English TXT followers carry the username", () => {
+  // Real English TXT exports write "Username:", not "UserName:".
+  const exp = txtExport("en", { "Follower.txt": "Date: 2026-05-02 10:09:50 UTC\nUsername: fan_one\n" });
+  expect(extractTable("tiktok_follower", exp, counter()).rows).toEqual([["2026-05-02 12:09:50", "fan_one"]]);
+});
+
+test("Dutch TXT comments do not read the Sticker field as the photo", () => {
+  // TXT exports carry a Sticker field; JSON exports show it is a field of its
+  // own, next to photo and video. Stickers are not part of this study.
+  const exp = txtExport("nl", { "Reacties.txt": "Datum: 2026-05-02 10:09:50 UTC\nReactie: hoi\nSticker: https://s/1\nLink naar origineel bericht: https://www.tiktok.com/@x/video/1\n" });
+  const rows = extractTable("tiktok_comments", exp, counter()).rows;
+  expect(rows).toEqual([["2026-05-02 12:09:50", "hoi", "", "https://www.tiktok.com/@x/video/1"]]);
+});
+
+test("the refuted Dutch link guess is no longer read", () => {
+  const exp = txtExport("nl", { "Reacties.txt": "Datum: 2026-05-02 10:09:50 UTC\nReactie: hoi\nOriginele link naar bericht: https://www.tiktok.com/@x/video/1\n" });
+  const rows = extractTable("tiktok_comments", exp, counter()).rows;
+  expect(rows).toEqual([["2026-05-02 12:09:50", "hoi", "", ""]]);
+});
+
 test("runExtraction drops empty tables and keeps config order", () => {
   const exp = jsonExport({
     "Likes and Favorites": { "Like List": { ItemFavoriteList: [{ Date: "2024-01-01 00:00:00", Link: "l" }] } },
