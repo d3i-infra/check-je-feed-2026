@@ -49,46 +49,50 @@ def generate_retry_prompt(platform_name: str, multiple: bool = False) -> props.P
     Generate a multilingual retry prompt for file processing errors.
 
     Returns a PropsUIPromptConfirm with "Try again" (ok → PayloadTrue) and
-    "Continue" (cancel → PayloadFalse) buttons. Using standard feldspar
-    PropsUIPromptConfirm instead of d3i PropsUIPromptRetry which only
-    renders a single button. See ADR-0016 for the broader
-    decision on custom vs standard prompt components.
+    "Stop for now" (cancel → PayloadFalse) buttons. Declining ends the
+    attempt as participant-abandoned (nonzero exit, task stays pending at
+    the host — see ADR-0039), so the copy must never suggest the file will
+    be accepted. Using standard feldspar PropsUIPromptConfirm instead of
+    d3i PropsUIPromptRetry which only renders a single button. See
+    ADR-0016 for the broader decision on custom vs standard prompt
+    components.
 
     Args:
         platform_name: The name of the platform whose file could not be processed.
         multiple (bool, optional): Whether the upload this retries is a
             multi-file (PayloadFiles) selection — mirrors generate_file_prompt's
-            `multiple` flag. When True, the retry copy tells the participant to
-            select ALL the files again, since a multi-part upload (e.g. Google
-            Takeout) must be resubmitted as a complete set, not one part.
-            Defaults to False.
+            `multiple` flag. When True, the retry copy points the participant
+            at different files rather than "a different file": this page
+            fires on a validation failure, i.e. no recognised source found in
+            the selection, or a corrupt part, so it no longer asks for ALL
+            the files again. Defaults to False.
     """
 
     if multiple:
         text = props.Translatable(
             {
-                "en": f"Unfortunately, we cannot process your {platform_name} files. Continue, if you are sure that you selected the right files. Try again to select ALL the files.",
-                "nl": f"Helaas kunnen we je {platform_name} bestanden niet verwerken. Weet je zeker dat je de juiste bestanden hebt gekozen? Ga dan verder. Probeer opnieuw om ALLE bestanden te selecteren.",
-                "de": f"Leider können wir Ihre {platform_name}-Dateien nicht verarbeiten. Fahren Sie fort, wenn Sie sicher sind, dass Sie die richtigen Dateien ausgewählt haben. Versuchen Sie es erneut, um ALLE Dateien auszuwählen.",
-                "it": f"Purtroppo non possiamo elaborare i suoi file di {platform_name}. Continui se è sicuro di aver selezionato i file giusti. Riprovi per selezionare TUTTI i file.",
-                "es": f"Lamentablemente, no podemos procesar sus archivos de {platform_name}. Continúe si está seguro de que ha seleccionado los archivos correctos. Intente de nuevo para seleccionar TODOS los archivos.",
+                "en": f"Unfortunately, we cannot process your {platform_name} file(s) because they don't look like we would expect. Try again with different files, or stop for now. You can return to this task later.",
+                "nl": f"Helaas kunnen we je {platform_name}-bestand(en) niet verwerken, omdat ze er niet uitzien zoals we verwachten. Probeer het opnieuw met andere bestanden, of stop voorlopig. Je kunt later naar deze taak terugkeren.",
+                "de": f"Leider können wir Ihre {platform_name}-Datei(en) nicht verarbeiten, weil sie nicht so aussehen, wie wir es erwarten. Versuchen Sie es erneut mit anderen Dateien, oder beenden Sie vorerst. Sie können später zu dieser Aufgabe zurückkehren.",
+                "it": f"Purtroppo non possiamo elaborare i suoi file di {platform_name}, perché non corrispondono a quanto ci aspettiamo. Riprovi con altri file, oppure interrompa per ora. Potrà tornare a questa attività più tardi.",
+                "es": f"Lamentablemente, no podemos procesar sus archivos de {platform_name}, porque no tienen el aspecto que esperamos. Inténtelo de nuevo con otros archivos, o deténgase por ahora. Podrá volver a esta tarea más tarde.",
             }
         )
     else:
         text = props.Translatable(
             {
-                "en": f"Unfortunately, we cannot process your {platform_name} file. Continue, if you are sure that you selected the right file. Try again to select a different file.",
-                "nl": f"Helaas kunnen we je {platform_name} bestand niet verwerken. Weet je zeker dat je het juiste bestand hebt gekozen? Ga dan verder. Probeer opnieuw als je een ander bestand wilt kiezen.",
-                "de": f"Leider können wir Ihre {platform_name}-Datei nicht verarbeiten. Fahren Sie fort, wenn Sie sicher sind, dass Sie die richtige Datei ausgewählt haben. Versuchen Sie es erneut, um eine andere Datei auszuwählen.",
-                "it": f"Purtroppo non possiamo elaborare il suo file di {platform_name}. Continui se è sicuro di aver selezionato il file giusto. Riprovi per selezionare un file diverso.",
-                "es": f"Lamentablemente, no podemos procesar su archivo de {platform_name}. Continúe si está seguro de que ha seleccionado el archivo correcto. Intente de nuevo para seleccionar un archivo diferente.",
+                "en": f"Unfortunately, we cannot process your {platform_name} file. It does not appear to be the file we expected. Try again to select a different file, or stop for now — you can return to this task later.",
+                "nl": f"Helaas kunnen we je {platform_name}-bestand niet verwerken. Het lijkt niet het bestand te zijn dat we verwachtten. Probeer opnieuw om een ander bestand te kiezen, of stop voorlopig — je kunt later naar deze taak terugkeren.",
+                "de": f"Leider können wir Ihre {platform_name}-Datei nicht verarbeiten. Es scheint nicht die erwartete Datei zu sein. Versuchen Sie es erneut, um eine andere Datei auszuwählen, oder beenden Sie vorerst — Sie können später zu dieser Aufgabe zurückkehren.",
+                "it": f"Purtroppo non possiamo elaborare il suo file di {platform_name}. Non sembra essere il file previsto. Riprovi per selezionare un file diverso, oppure interrompa per ora — potrà tornare a questa attività più tardi.",
+                "es": f"Lamentablemente, no podemos procesar su archivo de {platform_name}. No parece ser el archivo esperado. Intente de nuevo para seleccionar un archivo diferente, o deténgase por ahora — podrá volver a esta tarea más tarde.",
             }
         )
     ok = props.Translatable(
         {"en": "Try again", "nl": "Probeer opnieuw", "de": "Erneut versuchen", "it": "Riprova", "es": "Intentar de nuevo"}
     )
     cancel = props.Translatable(
-        {"en": "Continue", "nl": "Doorgaan", "de": "Weiter", "it": "Continua", "es": "Continuar"}
+        {"en": "Stop for now", "nl": "Voorlopig stoppen", "de": "Vorerst beenden", "it": "Interrompi per ora", "es": "Detener por ahora"}
     )
     return props.PropsUIPromptConfirm(text, ok, cancel)
 
