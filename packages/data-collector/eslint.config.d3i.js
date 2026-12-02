@@ -40,11 +40,12 @@ export default [
     },
   },
   {
-    // Jest globals for the fork's test suite (upstream data-collector has no
-    // tests, so its config never needed these).
+    // Jest and Node globals for the fork's test suite (upstream data-collector
+    // has no tests, so its config never needed these). Jest runs the tests in
+    // Node, and a test that reads source files from disk uses __dirname.
     files: ['src/**/*.test.{ts,tsx}'],
     languageOptions: {
-      globals: globals.jest,
+      globals: { ...globals.jest, ...globals.node },
     },
   },
 ]
