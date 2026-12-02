@@ -337,7 +337,7 @@ class FlowBuilder:
 
         Mirrors generate_file_prompt's `multiple=` flag: a PayloadFiles
         flow (expected_file_payload == "PayloadFiles") gets the multi-aware
-        copy telling the participant to select ALL the files again.
+        copy pointing the participant at different files, rather than "a different file".
         """
         return ph.generate_retry_prompt(
             self.platform_name, multiple=self.expected_file_payload == "PayloadFiles"

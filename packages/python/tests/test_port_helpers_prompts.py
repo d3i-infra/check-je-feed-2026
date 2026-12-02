@@ -1,3 +1,5 @@
+import json
+
 from port.helpers import port_helpers as ph
 
 
@@ -65,31 +67,70 @@ def test_retry_prompt_single_file_wording_unchanged():
     assert "ALL" not in prompt["text"]["translations"]["en"]
 
 
-def test_retry_prompt_multiple_tells_participant_to_reselect_all_files():
-    """ITEM 2: a multi-file (Google-Takeout-style) retry must ask the
-    participant to select ALL the files, not just "a different file"."""
+def test_retry_prompt_multiple_points_at_different_files_not_all():
+    """A multi-file retry fires for unrecognised or corrupt files, so it
+    points the participant at different files and never asks for ALL of
+    them again."""
     prompt = ph.generate_retry_prompt("Google", multiple=True).toDict()
     translations = prompt["text"]["translations"]
     assert set(translations) >= {"en", "nl", "de", "it", "es"}
-    assert "ALL" in translations["en"]
-    assert "ALLE" in translations["nl"]
+    assert "different files" in translations["en"]
+    assert "andere bestanden" in translations["nl"]
+    assert "ALL" not in translations["en"]
+    assert "ALLE" not in translations["nl"]
+    assert "ALLE" not in translations["de"]
+    assert "TUTTI" not in translations["it"]
+    assert "TODOS" not in translations["es"]
 
 
-def test_retry_prompt_multiple_does_not_double_the_retry_adverb():
-    """Copy-review fix: "Try again to select ALL the files again" (and the
-    nl/de/it/es equivalents) doubled the retry adverb — say it once."""
-    translations = ph.generate_retry_prompt("Google", multiple=True).toDict()["text"]["translations"]
-    assert "again to select ALL the files again" not in translations["en"]
-    assert "opnieuw om ALLE bestanden opnieuw" not in translations["nl"]
-    assert "erneut, um ALLE Dateien erneut" not in translations["de"]
-    assert "di nuovo TUTTI" not in translations["it"]
-    assert "TODOS los archivos de nuevo" not in translations["es"]
+def test_retry_prompt_cancel_is_stop_for_now():
+    for prompt in (ph.generate_retry_prompt("TikTok"), ph.generate_retry_prompt("Google", multiple=True)):
+        cancel = prompt.toDict()["cancel"]["translations"]
+        assert cancel["en"] == "Stop for now"
+        assert cancel["nl"] == "Voorlopig stoppen"
+        assert set(cancel) >= {"en", "nl", "de", "it", "es"}
+
+
+def test_retry_prompt_never_promises_the_file_will_be_accepted():
+    """Declining ends as participant-abandoned (ADR-0039), so the copy must
+    not suggest the file will be taken as is."""
+    for prompt in (ph.generate_retry_prompt("TikTok"), ph.generate_retry_prompt("Google", multiple=True)):
+        for text in prompt.toDict()["text"]["translations"].values():
+            assert "if you are sure" not in text
+            assert "Weet je zeker" not in text
+            assert "Ga dan verder" not in text
+
+
+def test_retry_prompt_single_file_dutch_is_the_approved_text():
+    nl = ph.generate_retry_prompt("TikTok").toDict()["text"]["translations"]["nl"]
+    assert nl == (
+        "Helaas kunnen we je TikTok-bestand niet verwerken. Het lijkt niet het bestand te zijn "
+        "dat we verwachtten. Probeer opnieuw om een ander bestand te kiezen, of stop voorlopig "
+        "— je kunt later naar deze taak terugkeren."
+    )
 
 
 def test_retry_prompt_multiple_ok_cancel_labels_unchanged():
-    """Only the body text is multi-aware; the Try again / Continue button
+    """Only the body text is multi-aware; the Try again / Stop for now button
     labels stay the same for both single- and multi-file retries."""
     single = ph.generate_retry_prompt("Instagram").toDict()
     multi = ph.generate_retry_prompt("Google", multiple=True).toDict()
     assert single["ok"]["translations"] == multi["ok"]["translations"]
     assert single["cancel"]["translations"] == multi["cancel"]["translations"]
+
+
+def test_task_incomplete_copy_points_at_close():
+    d = ph.render_task_incomplete_page("TikTok").toDict()
+    body = d["page"]["body"]
+    prompt = body[0] if isinstance(body, list) else body
+    translations = prompt["text"]["translations"]
+    assert set(translations) >= {"en", "nl", "de", "it", "es"}
+    assert "Close button" in translations["en"]
+    assert "list of tasks" in translations["en"]
+    assert translations["nl"] == (
+        "Deze taak kon niet worden voltooid. Gebruik de knop Sluiten om terug te keren naar de "
+        "lijst met taken, of om deze taak opnieuw te proberen. Als dit probleem aanhoudt, neem "
+        "dan contact op met de onderzoeker."
+    )
+    assert "LISS" not in json.dumps(translations)
+    assert "refresh" not in translations["en"]
