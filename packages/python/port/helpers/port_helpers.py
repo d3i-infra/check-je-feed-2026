@@ -17,6 +17,7 @@ def render_page(
         | d3i_props.PropsUIPromptFileInputMultiple
         | d3i_props.PropsUIPromptQuestionnaire
         | props.PropsUIPromptConfirm
+        | d3i_props.PropsUIPromptNotice
     ),
 ) -> CommandUIRender:
     """
@@ -412,8 +413,9 @@ def render_safety_error_page(platform_name: str, error: Exception) -> CommandUIR
     raises TaskIncompleteError("upload_rejected") next, regardless of which
     button is pressed (start_flow's safety-check branch). A second button
     with the same effect would only invent a distinction that isn't there,
-    so this is a single acknowledging button (no `cancel`) — see the
-    task-incomplete page for the same pattern.
+    so this is a single acknowledging button (no `cancel`) — the raise that
+    follows takes the flow to render_task_incomplete_page, the actual
+    terminal, button-less notice page.
 
     Caller should yield and await response before returning.
     """
@@ -441,13 +443,21 @@ def render_safety_error_page(platform_name: str, error: Exception) -> CommandUIR
 
 
 def render_task_incomplete_page(platform_name: str) -> CommandUIRender:
-    """Render the terminal page of the error flow: the task was not completed
-    and the participant can retry by refreshing the page.
+    """Render the terminal page of an incomplete flow: the task was not
+    completed and the participant returns to the task list via the host's
+    Close control (the task stays pending, so it can be retried from there).
 
-    Shown after the consent-gated error report (or its skip) so the
-    participant does not land on a stale error page when the flow exits
-    nonzero (Issue #123). Caller should yield and await response before
-    returning.
+    Display-only. The notice component resolves the render promise on mount,
+    so the nonzero exit fires without a click and the participant leaves
+    through the host's Close control.
+
+    The copy names the host's Close button because after the nonzero exit
+    the host paints nothing itself (verified on live Next 2026-08-27) —
+    Close is the participant's only visible way back. Shown after the
+    consent-gated error report (or its skip) and on TaskIncompleteError
+    endings, so the participant does not land on a stale page when the
+    flow exits nonzero (Issue #123). Caller should yield and await
+    response before returning.
     """
     header = props.PropsUIHeader(
         props.Translatable({
@@ -458,15 +468,14 @@ def render_task_incomplete_page(platform_name: str) -> CommandUIRender:
             "es": "Tarea no completada",
         })
     )
-    body = props.PropsUIPromptConfirm(
+    body = d3i_props.PropsUIPromptNotice(
         text=props.Translatable({
-            "en": "This task could not be completed. You can try again by refreshing this page. If the problem persists, please contact the researcher.",
-            "nl": "Deze taak kon niet worden voltooid. Je kunt het opnieuw proberen door deze pagina te vernieuwen. Als het probleem aanhoudt, neem dan contact op met de onderzoeker.",
-            "de": "Diese Aufgabe konnte nicht abgeschlossen werden. Sie können es erneut versuchen, indem Sie diese Seite aktualisieren. Wenn das Problem weiterhin besteht, wenden Sie sich bitte an den Forscher.",
-            "it": "Non è stato possibile completare questa attività. Può riprovare aggiornando questa pagina. Se il problema persiste, contatti il ricercatore.",
-            "es": "Esta tarea no se pudo completar. Puede intentarlo de nuevo actualizando esta página. Si el problema persiste, póngase en contacto con el investigador.",
+            "en": "This task could not be completed. Use the Close button to return to the list of tasks, or to try this task again. If this problem persists, please contact the researcher.",
+            "nl": "Deze taak kon niet worden voltooid. Gebruik de knop Sluiten om terug te keren naar de lijst met taken, of om deze taak opnieuw te proberen. Als dit probleem aanhoudt, neem dan contact op met de onderzoeker.",
+            "de": "Diese Aufgabe konnte nicht abgeschlossen werden. Verwenden Sie die Schaltfläche Schließen, um zur Aufgabenliste zurückzukehren oder diese Aufgabe erneut zu versuchen. Wenn dieses Problem weiterhin besteht, wenden Sie sich bitte an den Forscher.",
+            "it": "Non è stato possibile completare questa attività. Usi il pulsante Chiudi per tornare all'elenco delle attività o per riprovare questa attività. Se il problema persiste, contatti il ricercatore.",
+            "es": "Esta tarea no se pudo completar. Utilice el botón Cerrar para volver a la lista de tareas o para intentar esta tarea de nuevo. Si este problema persiste, póngase en contacto con el investigador.",
         }),
-        ok=props.Translatable({"en": "OK", "nl": "OK", "de": "OK", "it": "OK", "es": "OK"}),
     )
     page = props.PropsUIPageDataSubmission(platform_name, header, body)
     return CommandUIRender(page)
@@ -480,8 +489,9 @@ def render_donate_failure_page(platform_name: str) -> CommandUIRender:
     button is pressed (start_flow's donate-result branch) — donation is
     never retried from here. A second button with the same effect would
     only invent a distinction that isn't there, so this is a single
-    acknowledging button (no `cancel`) — see the task-incomplete page for
-    the same pattern.
+    acknowledging button (no `cancel`) — the raise that follows takes the
+    flow to render_task_incomplete_page, the actual terminal, button-less
+    notice page.
 
     Caller should yield and await response before returning.
     """
@@ -521,8 +531,9 @@ def render_protocol_error_page(platform_name: str) -> CommandUIRender:
     raises TaskIncompleteError("upload_rejected") next, regardless of which
     button is pressed (start_flow's protocol-mismatch branch). A second
     button with the same effect would only invent a distinction that isn't
-    there, so this is a single acknowledging button (no `cancel`) — see the
-    task-incomplete page for the same pattern.
+    there, so this is a single acknowledging button (no `cancel`) — the
+    raise that follows takes the flow to render_task_incomplete_page, the
+    actual terminal, button-less notice page.
     """
     header = props.Translatable({
         "en": "Something went wrong",

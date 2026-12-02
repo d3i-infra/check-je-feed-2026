@@ -34,6 +34,7 @@ D3I-specific experience.
         new ErrorPageFactory(),
         new QuestionnaireFactory(),
         new RetryPromptFactory(),
+        new NoticeFactory(),
       ],
     }),
   ]}
@@ -91,7 +92,7 @@ appended by `createPromptFactoriesWithDefaults()`:
 
 ```
 Custom:   ConsentFormVizFactory, FileInputMultipleFactory, ErrorPageFactory,
-          QuestionnaireFactory, RetryPromptFactory
+          QuestionnaireFactory, RetryPromptFactory, NoticeFactory
 Default:  FileInputFactory, ProgressFactory, ConfirmFactory, RadioInputFactory,
           TableFactory, DonateButtonsFactory, TextBlockFactory
 ```
@@ -136,11 +137,12 @@ class ErrorPageFactory implements PromptFactory {
 | `ErrorPageFactory` | `PropsUIPageError` | `ErrorPage` | Error display (including synthetic errors from `generateErrorMessage`) |
 | `QuestionnaireFactory` | `PropsUIPromptQuestionnaire` | `Questionnaire` | Open and multiple-choice questions |
 | `RetryPromptFactory` | `PropsUIPromptRetry` | `RetryPrompt` | Single-button retry (registered but **not used** by standard FlowBuilder — see note below) |
+| `NoticeFactory` | `PropsUIPromptNotice` | `Notice` | Display-only text with no controls; resolves its own render promise on mount. Used for the terminal task-not-completed page (ADR-0025, ADR-0039) |
 
 **Note on retry:** The standard `FlowBuilder` retry prompt uses feldspar's
 `PropsUIPromptConfirm` (matched by the built-in `ConfirmFactory`), not
 `PropsUIPromptRetry`. This is because the retry flow needs both "Try again"
-and "Continue" buttons, while `RetryPrompt` only renders a single button.
+and "Stop for now" buttons, while `RetryPrompt` only renders a single button.
 `RetryPromptFactory` is registered and available for custom flows but is not
 exercised by the standard path. See `port_helpers.generate_retry_prompt()`.
 

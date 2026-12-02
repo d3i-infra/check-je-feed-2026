@@ -1,3 +1,5 @@
+import json
+
 from port.helpers import port_helpers as ph
 
 
@@ -115,3 +117,20 @@ def test_retry_prompt_multiple_ok_cancel_labels_unchanged():
     multi = ph.generate_retry_prompt("Google", multiple=True).toDict()
     assert single["ok"]["translations"] == multi["ok"]["translations"]
     assert single["cancel"]["translations"] == multi["cancel"]["translations"]
+
+
+def test_task_incomplete_copy_points_at_close():
+    d = ph.render_task_incomplete_page("TikTok").toDict()
+    body = d["page"]["body"]
+    prompt = body[0] if isinstance(body, list) else body
+    translations = prompt["text"]["translations"]
+    assert set(translations) >= {"en", "nl", "de", "it", "es"}
+    assert "Close button" in translations["en"]
+    assert "list of tasks" in translations["en"]
+    assert translations["nl"] == (
+        "Deze taak kon niet worden voltooid. Gebruik de knop Sluiten om terug te keren naar de "
+        "lijst met taken, of om deze taak opnieuw te proberen. Als dit probleem aanhoudt, neem "
+        "dan contact op met de onderzoeker."
+    )
+    assert "LISS" not in json.dumps(translations)
+    assert "refresh" not in translations["en"]
